@@ -43,3 +43,96 @@ second run printed `The file is not readable`.
 
 I learned how to pass a file path to a Bash script, change the owner's
 read permission, and verify the effect with `[[ -r ]]`.
+
+## Day 3 - Background jobs and signals
+
+I started `sleep` in the background, checked its status, and sent it
+SIGTERM to end it before the timer expired.
+
+### Command I ran
+
+```bash
+sleep 300 &
+ps -p 75069 -o pid, comm
+jobs -l
+kill -TERM %1
+jobs -l
+ps -p 75069 -o pid, comm
+```
+
+To repeat the exercise, use the PID and job number printed by your
+Bash session in place of `75069` and `%1`.
+
+### What I observed
+
+Bash assigned job number `1` and printed PID `75069`. The `ps` command
+listed `sleep` with that PID, and `jobs -l` showed it as running.
+After I sent SIGTERM, `jobs -l` showed no jobs and `ps` printed
+only the column headers.
+
+### What I learned
+
+`&` starts a command in the background and returns control to the shell.
+A Bash job number identifies a job within that shell. A PID identifies
+a process and can be used by tools such as `ps`. SIGTERM requests that
+a process terminate.
+
+### Pause and resume a process
+
+Run the following commands one at a time in the same interactive Bash
+session:
+
+```bash
+sleep 300 &
+sleep_pid=$!
+kill -STOP "$sleep_pid"
+jobs -l
+kill -CONT "$sleep_pid"
+jobs -l
+kill -TERM "$sleep_pid"
+```
+
+`$!` gives the PID of the most recent background command. I paused
+`sleep` with `SIGSTOP`, resumed it with `SIGCONT`, and ended it with
+`SIGTERM`. The PID stays the same when the process is paused and resumed.
+
+### Switch between foreground and background
+
+1. Run `sleep 300` and press **Ctrl+Z**. Run `jobs -l` to see the stopped job.
+2. Run `bg` to resume the job in the background. Bash returns the prompt
+   while `sleep` is still running.
+3. Run `fg` to bring the job to the foreground. Press **Ctrl+C** to send
+   `SIGINT` and end `sleep`.
+
+### Control multiple jobs
+
+Start three background jobs and check their job numbers:
+
+```bash
+sleep 300 &
+sleep 310 &
+sleep 320 &
+jobs -l
+```
+
+If Bash lists these three jobs as `[1]`, `[2]`, and `[3]`, run the
+commands below. Substitute the actual job numbers if they differ.
+
+```bash
+kill -STOP %1 %2 %3
+jobs -l
+bg %1 %2 %3
+jobs -l
+kill -TERM %1 %2 %3
+```
+
+After `SIGSTOP`, the three jobs should show as stopped. After `bg`,
+they should show as running again with the same PIDs.
+
+### What I learned
+
+- `%1` refers to job 1 in the current Bash session. A PID identifies
+  an individual process.
+- `$1` expands to the first positional argument in Bash. My attempt
+  to use it as a job number failed. Passing the PID worked, and `%1`
+  is the correct syntax for targeting Bash job 1.
