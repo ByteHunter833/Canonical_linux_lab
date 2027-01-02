@@ -136,3 +136,46 @@ they should show as running again with the same PIDs.
 - `$1` expands to the first positional argument in Bash. My attempt
   to use it as a job number failed. Passing the PID worked, and `%1`
   is the correct syntax for targeting Bash job 1.
+
+## Day 4 — Bash Arguments and Exit Codes
+
+I updated `check.sh` to accept exactly one path and report the result
+with an exit code. The script prints error messages to standard error
+(`stderr`).
+
+### How to reproduce
+
+Run these commands from the repository directory as a regular user:
+
+```bash
+lab_dir=$(mktemp -d)
+test_file="$lab_dir/test file.txt"
+touch "$test_file"
+chmod 600 "$test_file"
+
+bash check.sh "$test_file"
+echo "$?"
+
+chmod u-r "$test_file"
+bash check.sh "$test_file"
+echo "$?"
+
+bash check.sh
+echo "$?"
+```
+
+### What I observed
+
+| Test case                                            | Result                                           | Exit code |
+| ---------------------------------------------------- | ------------------------------------------------ | --------- |
+| Readable file with a space in its name               | The script reported that the file was readable   | `0`       |
+| Same file after removing the owner's read permission | The script reported that the file was unreadable | `1`       |
+| No argument                                          | The script printed a usage message               | `2`       |
+
+### What I learned
+
+- `$#` gives the number of arguments, and `$1` contains the first argument.
+- Quoting a path keeps it as one argument even when it contains spaces.
+- `>&2` sends a message to `stderr`.
+- `$?` gives the exit code of the previous command, so I checked it
+  immediately after each run.
