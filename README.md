@@ -179,3 +179,52 @@ echo "$?"
 - `>&2` sends a message to `stderr`.
 - `$?` gives the exit code of the previous command, so I checked it
   immediately after each run.
+
+## Day 5 — Local HTTP Service in Python
+
+This exercise runs a small Python HTTP service on `127.0.0.1:8080`
+and checks its responses with `curl`. You need Python 3 and `curl`.
+
+### Start the server
+
+From the repository directory, run:
+
+```bash
+python3 app.py
+```
+
+Keep the server running in this terminal.
+
+### Check the HTTP responses
+
+Open a second terminal and run:
+
+```bash
+curl -i http://127.0.0.1:8080/health
+curl -i http://127.0.0.1:8080/unknown
+```
+
+| Request        | Expected result                                                             |
+| -------------- | --------------------------------------------------------------------------- |
+| `GET /health`  | `200 OK`, `Content-Type: application/json`, and the body `{"status": "ok"}` |
+| `GET /unknown` | `404 Not Found`                                                             |
+
+The `-i` flag shows the HTTP status and headers along with the response body.
+
+### Check what happens when the server stops
+
+Press **Ctrl+C** in the first terminal to stop the server. Then run
+these commands in the second terminal:
+
+```bash
+curl -i http://127.0.0.1:8080/health
+echo "$?"
+```
+
+`curl` should report a connection error and exit with code `7`.
+
+### What I learned
+
+An HTTP `404` means the server received the request and returned a response
+for an unknown path. A connection error occurs before the client receives
+an HTTP response.
